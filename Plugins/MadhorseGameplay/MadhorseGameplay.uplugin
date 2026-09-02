@@ -1,0 +1,21 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "1.0.0",
+  "FriendlyName": "Madhorse Gameplay",
+  "Description": "C++ combat, enemy AI and HUD code for Unreal Engine.",
+  "Category": "Gameplay",
+  "CreatedBy": "Madhorse Studio",
+  "CreatedByURL": "https://www.madhorse.studio",
+  "DocsURL": "https://www.madhorse.studio",
+  "EngineVersion": "5.7.0",
+  "CanContainContent": false,
+  "Installed": false,
+  "Modules": [
+    {
+      "Name": "MadhorseGameplay",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ]
+}
