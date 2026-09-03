@@ -17,6 +17,7 @@ class MADHORSEGAMEPLAY_API AMHEnemyAIController : public AAIController
 public:
     AMHEnemyAIController();
 
+    /** Sets focus and the Blackboard keys. LastKnownLocation is only updated when NewTarget isn't null. */
     UFUNCTION(BlueprintCallable, Category = "Madhorse|AI")
     void SetCombatTarget(AActor* NewTarget);
 

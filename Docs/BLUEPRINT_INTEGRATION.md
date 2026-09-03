@@ -15,6 +15,15 @@ By default the trace goes from the `weapon_base` socket to `weapon_tip`. You can
 
 Override `Can Damage Actor` in Blueprint if you need teams, factions, invulnerability or friendly fire.
 
+### Ending an attack
+
+`On Attack Started` fires with the combo index (starting at 0) every time an attack starts. If `Request Attack` only buffers the input it fires `On Attack Queued` instead, and the attack starts when the current one ends, if there's enough stamina. After an attack starts one of these has to happen:
+
+- the montage ends normally and `Notify Attack Finished` gets called once (the `Madhorse Attack Finished` notify from step 5 already does this)
+- the montage gets interrupted (hit reaction, state change, another montage) and you call `Cancel Attack`
+
+If neither is called the component stays stuck in the attack. Damage is only checked between the begin and end of `Madhorse Melee Window`.
+
 ## Behavior Tree AI
 
 1. Make a Blackboard with `TargetActor` (Object), `LastKnownLocation` (Vector) and `HasTarget` (Bool).

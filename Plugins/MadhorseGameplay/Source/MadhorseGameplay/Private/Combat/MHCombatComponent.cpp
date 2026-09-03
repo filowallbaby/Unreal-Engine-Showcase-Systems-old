@@ -95,7 +95,7 @@ void UMHCombatComponent::NotifyAttackFinished()
 {
     if (bDead)
     {
-        InterruptCombat();
+        CancelAttack();
         return;
     }
 
@@ -126,11 +126,20 @@ void UMHCombatComponent::NotifyAttackFinished()
     }
 }
 
+void UMHCombatComponent::CancelAttack()
+{
+    ComboSequence.Reset();
+    EndMeleeWindow();
+    if (UWorld* World = GetWorld())
+    {
+        World->GetTimerManager().ClearTimer(ComboWindowTimer);
+    }
+}
+
 void UMHCombatComponent::BeginMeleeWindow()
 {
     if (!bDead && ComboSequence.IsAttackActive())
     {
-        HitActors.Reset();
         bMeleeWindowActive = true;
         TraceMelee();
     }
@@ -167,17 +176,22 @@ void UMHCombatComponent::StopBlocking()
 
 bool UMHCombatComponent::TryDodge()
 {
-    if (bDead || bBlocking || bDodging || ComboSequence.IsAttackActive() || CurrentStamina < DodgeStaminaCost)
+    UWorld* World = GetWorld();
+    if (!World || bDead || bBlocking || bDodging || ComboSequence.IsAttackActive() || CurrentStamina < DodgeStaminaCost)
     {
         return false;
     }
 
-    InterruptCombat();
+    CancelAttack();
     ConsumeStamina(DodgeStaminaCost);
     bDodging = true;
     OnDodgeStarted.Broadcast();
 
-    if (UWorld* World = GetWorld())
+    if (DodgeDuration <= 0.0f)
+    {
+        FinishDodge();
+    }
+    else
     {
         World->GetTimerManager().SetTimer(DodgeTimer, this, &UMHCombatComponent::FinishDodge, DodgeDuration, false);
     }
@@ -273,13 +287,14 @@ void UMHCombatComponent::HandleOwnerDamage(
     {
         bDead = true;
         StopBlocking();
-        InterruptCombat();
+        CancelAttack();
         OnDeath.Broadcast();
     }
 }
 
 void UMHCombatComponent::CommitAttack()
 {
+    // HitActors is only cleared when an attack starts, so with two melee windows a target still gets hit once
     HitActors.Reset();
     ConsumeStamina(AttackStaminaCost);
     OnAttackStarted.Broadcast(ComboSequence.GetCurrentIndex());
@@ -297,6 +312,7 @@ void UMHCombatComponent::TraceMelee()
     FVector Start = Owner->GetActorLocation() + Owner->GetActorForwardVector() * 50.0f;
     FVector End = Start + Owner->GetActorForwardVector() * FallbackTraceLength;
 
+    // use the weapon sockets if the owner is a Character and both sockets exist, otherwise keep the forward trace
     if (const ACharacter* Character = Cast<ACharacter>(Owner))
     {
         if (const USkeletalMeshComponent* Mesh = Character->GetMesh())
@@ -384,16 +400,6 @@ void UMHCombatComponent::FinishDodge()
 
     bDodging = false;
     OnDodgeFinished.Broadcast();
-}
-
-void UMHCombatComponent::InterruptCombat()
-{
-    ComboSequence.Reset();
-    EndMeleeWindow();
-    if (UWorld* World = GetWorld())
-    {
-        World->GetTimerManager().ClearTimer(ComboWindowTimer);
-    }
 }
 
 float UMHCombatComponent::GetCurrentDamage() const

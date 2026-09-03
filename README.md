@@ -1,6 +1,6 @@
 # Madhorse Unreal Gameplay Showcase
 
-Unreal Engine 5.7 C++ project with some gameplay systems you can use from Blueprint: melee combat, an enemy AI controller and a combat HUD widget.
+Unreal Engine 5.7 C++ project I made to practice keeping the gameplay logic in C++ and exposing to Blueprint only what a designer needs. All the gameplay code is in the `MadhorseGameplay` plugin, the game module is basically empty.
 
 Only source code, there are no art assets or Marketplace plugins in the repo.
 
@@ -11,8 +11,9 @@ Only source code, there are no art assets or Marketplace plugins in the repo.
 - Combo logic with buffered input, combo window and cooldown
 - Health, stamina, block and dodge
 - Damage goes through `UGameplayStatics::ApplyDamage`
-- Melee sphere trace between two weapon sockets, a target can't be hit twice in the same swing
+- Melee sphere trace between two weapon sockets, each target is hit at most once per attack
 - Hit windows and the end of the attack come from anim notifies
+- `CancelAttack` for montages that get interrupted
 - Blueprint events for animation, sound, VFX and UI
 
 ### Enemy AI
@@ -31,13 +32,13 @@ Only source code, there are no art assets or Marketplace plugins in the repo.
 
 ## How it works
 
-`FMHComboSequence` is a plain C++ class with the combo logic, it doesn't need a world or a UObject. `UMHCombatComponent` has health, stamina, the timers, the melee trace and the damage. The hit windows and the end of each attack come from anim notifies (`UMHAnimNotifyState_MeleeWindow` and `UMHAnimNotify_AttackFinished`).
+`FMHComboSequence` is just the combo logic, without UObject or world, so buffering and cooldown can be tested with simple automation tests.
 
-`AMHEnemyAIController` does the sight perception and writes the target to the Blackboard, the decisions are up to the Behavior Tree. `UMHCombatStatusWidget` passes health, stamina, attack and death events from the combat component to Blueprint.
+`UMHCombatComponent` has health, stamina, the timers, the melee trace and the damage. The animation decides when damage can happen: `UMHAnimNotifyState_MeleeWindow` opens the hit window and `UMHAnimNotify_AttackFinished` ends the attack and starts the buffered one if there is one.
 
-## Blueprint setup
+`CanDamageActor` and `IsHostileTarget` are BlueprintNativeEvents, so you can add teams or factions in Blueprint without touching the C++.
 
-See [Docs/BLUEPRINT_INTEGRATION.md](Docs/BLUEPRINT_INTEGRATION.md).
+Blueprint setup and how to end attacks correctly: [Docs/BLUEPRINT_INTEGRATION.md](Docs/BLUEPRINT_INTEGRATION.md)
 
 ## Requirements
 
@@ -63,17 +64,32 @@ Game build:
 
 ## Tests
 
-The `Madhorse.Gameplay` automation group has tests for combo queueing, the combo window, window expiry, cooldown and max combo length.
+The `Madhorse.Gameplay` automation group has 8 tests for the combo logic: first attack, buffered and duplicate input, combo window, cooldown, max combo length and a few invalid cases.
 
 ```powershell
 & "$Env:UE_ROOT\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$PWD\MadhorseUnrealShowcase.uproject" -unattended -nop4 -NullRHI -NoSound -NoSplash '-ExecCmds=Automation RunTests Madhorse.Gameplay; Quit' '-TestExit=Automation Test Queue Empty'
 ```
 
-Tested locally on Windows with UE 5.7: the Editor and Game Development builds compile and the 4 tests pass.
+Tested locally on Windows with UE 5.7: the Editor and Game Development builds compile and all 8 tests pass.
 
-## Links
+## Limitations
 
-[Madhorse Studio](https://www.madhorse.studio)
+- No network replication yet.
+- No models, animations, sounds or Behavior Tree assets in the repo.
+- The melee trace only hits Pawn collision.
+- Every attack has to end with `Notify Attack Finished` or `Cancel Attack` (see the setup doc).
+- By default `IsHostileTarget` returns true for any valid actor that isn't the enemy's own pawn, so override it if you have teams.
+
+## TODO
+
+- Tests for the combat component (stamina, damage, cancel)
+- Debug draw for the melee trace
+- A small demo map and a short video of it
+- Maybe try replication later
+
+## Author
+
+Filippo Franchini ([Madhorse Studio](https://www.madhorse.studio))
 
 ## License
 

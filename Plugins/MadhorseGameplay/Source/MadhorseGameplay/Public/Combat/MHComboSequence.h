@@ -17,13 +17,18 @@ enum class EMHAttackFinishResult : uint8
     Reset
 };
 
+// Combo state and input buffer. Plain C++ class (no UObject or world) so the tests can create it directly.
 class MADHORSEGAMEPLAY_API FMHComboSequence
 {
 public:
     explicit FMHComboSequence(int32 InComboCount = 3);
 
     void Configure(int32 InComboCount);
+
+    // Call on attack input. While an attack is playing it buffers one more input, inside the combo window it skips the cooldown.
     EMHAttackRequestResult RequestAttack(double TimeSeconds, bool bCanAttack, double CooldownSeconds);
+
+    // Call when the attack animation ends. Starts the buffered attack if bCanContinueImmediately is true.
     EMHAttackFinishResult FinishAttack(bool bCanContinueImmediately, double TimeSeconds);
     void ExpireWindow();
     void Reset();

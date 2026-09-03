@@ -109,6 +109,7 @@ void AMHEnemyAIController::HandleTargetPerceptionUpdated(AActor* Actor, FAIStimu
     }
     else
     {
+        // keep the target for ForgetTargetDelay seconds before clearing it
         GetWorldTimerManager().SetTimer(
             ForgetTargetTimer,
             this,

@@ -26,9 +26,15 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Madhorse|Combat")
     bool RequestAttack();
 
+    /** Called by the Attack Finished notify. Moves on to the queued attack, opens the combo window or resets the combo. */
     UFUNCTION(BlueprintCallable, Category = "Madhorse|Combat")
     void NotifyAttackFinished();
 
+    /** Call this when an attack montage gets interrupted so the combo doesn't stay stuck. */
+    UFUNCTION(BlueprintCallable, Category = "Madhorse|Combat")
+    void CancelAttack();
+
+    /** Called by the Madhorse Melee Window notify state. */
     UFUNCTION(BlueprintCallable, Category = "Madhorse|Combat")
     void BeginMeleeWindow();
 
@@ -77,6 +83,7 @@ public:
     UFUNCTION(BlueprintPure, Category = "Madhorse|Combat")
     bool IsDead() const;
 
+    /** Default is any valid actor except the owner. Override in BP for teams etc. */
     UFUNCTION(BlueprintNativeEvent, Category = "Madhorse|Combat")
     bool CanDamageActor(AActor* Target) const;
 
@@ -172,7 +179,6 @@ private:
     void ConsumeStamina(float Amount);
     void ResetCombo();
     void FinishDodge();
-    void InterruptCombat();
     float GetCurrentDamage() const;
     int32 GetComboCount() const;
 

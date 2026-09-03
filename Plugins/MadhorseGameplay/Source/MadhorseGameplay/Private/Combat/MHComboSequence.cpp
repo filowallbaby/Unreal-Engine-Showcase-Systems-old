@@ -21,7 +21,7 @@ EMHAttackRequestResult FMHComboSequence::RequestAttack(double TimeSeconds, bool 
 
     if (bAttackActive)
     {
-        if (CurrentIndex + 1 >= ComboCount)
+        if (bAttackQueued || CurrentIndex + 1 >= ComboCount)
         {
             return EMHAttackRequestResult::Rejected;
         }
@@ -32,6 +32,7 @@ EMHAttackRequestResult FMHComboSequence::RequestAttack(double TimeSeconds, bool 
 
     if (bWindowOpen)
     {
+        // in the combo window go straight to the next attack, no cooldown check
         CurrentIndex = FMath::Min(CurrentIndex + 1, ComboCount - 1);
         bWindowOpen = false;
         bAttackActive = true;
@@ -94,6 +95,7 @@ void FMHComboSequence::ExpireWindow()
 
 void FMHComboSequence::Reset()
 {
+    // LastAttackStartedAt is not reset here, otherwise a combo reset would skip the cooldown
     CurrentIndex = 0;
     bAttackActive = false;
     bAttackQueued = false;
