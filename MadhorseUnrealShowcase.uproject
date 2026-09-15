@@ -1,8 +1,9 @@
 {
   "FileVersion": 3,
   "EngineAssociation": "5.7",
+  "DisableEnginePluginsByDefault": true,
   "Category": "Games",
-  "Description": "Unreal Engine C++ gameplay systems by Madhorse Studio.",
+  "Description": "Unreal Engine C++ gameplay systems by Filippo Franchini.",
   "Modules": [
     {
       "Name": "MadhorseShowcase",

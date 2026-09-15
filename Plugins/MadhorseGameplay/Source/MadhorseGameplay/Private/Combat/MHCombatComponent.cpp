@@ -152,7 +152,7 @@ void UMHCombatComponent::EndMeleeWindow()
 
 bool UMHCombatComponent::StartBlocking()
 {
-    if (bDead || bDodging || ComboSequence.IsAttackActive() || CurrentStamina <= 0.0f)
+    if (bDead || bBlocking || bDodging || ComboSequence.IsAttackActive() || CurrentStamina <= 0.0f)
     {
         return false;
     }
