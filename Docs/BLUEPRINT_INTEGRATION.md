@@ -2,7 +2,7 @@
 
 Build the project before making the Blueprints below. The repo has no map, input assets, animations or Behavior Trees, so you need to make them in the host project or copy the plugin into a UE 5.7 project you already have.
 
-Engine plugins are off by default in this project (`DisableEnginePluginsByDefault` in the .uproject). If you want to use Input Actions and Mapping Contexts for the controls below, enable Enhanced Input in the Plugins window and restart the editor.
+Engine plugins are off by default in this project (`DisableEnginePluginsByDefault` in the .uproject). Enhanced Input is enabled there, so you can use Input Actions and Mapping Contexts for the controls below. Any other engine plugin you need has to be enabled in the Plugins window.
 
 ## Combat character
 

@@ -30,6 +30,7 @@ public:
 protected:
     virtual void OnPossess(APawn* InPawn) override;
     virtual void OnUnPossess() override;
+    virtual bool IsHostileTarget_Implementation(AActor* Candidate) const;
 
     UFUNCTION()
     void HandleTargetPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus);
@@ -56,7 +57,6 @@ protected:
     float ForgetTargetDelay = 2.5f;
 
 private:
-    bool IsHostileTarget_Implementation(AActor* Candidate) const;
     void ClearLostTarget();
 
     UPROPERTY()

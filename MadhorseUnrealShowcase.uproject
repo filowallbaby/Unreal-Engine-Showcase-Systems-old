@@ -17,6 +17,10 @@
       "Enabled": true
     },
     {
+      "Name": "EnhancedInput",
+      "Enabled": true
+    },
+    {
       "Name": "AndroidFileServer",
       "Enabled": false
     }
