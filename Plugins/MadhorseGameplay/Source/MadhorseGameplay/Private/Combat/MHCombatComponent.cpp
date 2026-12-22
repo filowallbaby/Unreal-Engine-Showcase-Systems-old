@@ -294,7 +294,7 @@ void UMHCombatComponent::HandleOwnerDamage(
 
 void UMHCombatComponent::CommitAttack()
 {
-    // HitActors is only cleared when an attack starts, so with two melee windows a target still gets hit once
+    // Two notify windows in the same attack still count as one hit per target.
     HitActors.Reset();
     ConsumeStamina(AttackStaminaCost);
     OnAttackStarted.Broadcast(ComboSequence.GetCurrentIndex());
@@ -312,7 +312,7 @@ void UMHCombatComponent::TraceMelee()
     FVector Start = Owner->GetActorLocation() + Owner->GetActorForwardVector() * 50.0f;
     FVector End = Start + Owner->GetActorForwardVector() * FallbackTraceLength;
 
-    // use the weapon sockets if the owner is a Character and both sockets exist, otherwise keep the forward trace
+    // Only sockets on the character mesh count here, not sockets on a separate attached mesh.
     if (const ACharacter* Character = Cast<ACharacter>(Owner))
     {
         if (const USkeletalMeshComponent* Mesh = Character->GetMesh())

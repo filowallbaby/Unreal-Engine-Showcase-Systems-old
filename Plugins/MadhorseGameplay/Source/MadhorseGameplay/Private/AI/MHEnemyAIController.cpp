@@ -109,7 +109,7 @@ void AMHEnemyAIController::HandleTargetPerceptionUpdated(AActor* Actor, FAIStimu
     }
     else
     {
-        // keep the target for ForgetTargetDelay seconds before clearing it
+        // HasTarget stays true on the Blackboard during this delay, even though sight was lost.
         GetWorldTimerManager().SetTimer(
             ForgetTargetTimer,
             this,
