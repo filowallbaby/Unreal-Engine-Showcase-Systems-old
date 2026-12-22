@@ -23,7 +23,7 @@ By default the component can damage any actor except its owner. Override `Can Da
 
 ### Ending an attack
 
-`Request Attack` returns true both when an attack starts and when the input just gets buffered. A buffered input only fires `On Attack Queued` and nothing plays yet. The queued attack starts when the current one ends, if there's enough stamina, and then `On Attack Started` fires. So play the montages only from `On Attack Started` (`ComboIndex` starts at 0).
+Suppose the player presses attack again halfway through the first swing. `Request Attack` returns true and `On Attack Queued` fires, but the first montage section should keep playing. When that attack finishes, the component checks stamina. If it can continue, `On Attack Started` gives you the next `ComboIndex`. Play the new section there; the first section is index 0.
 
 Every attack that starts has to end in one of two ways:
 
