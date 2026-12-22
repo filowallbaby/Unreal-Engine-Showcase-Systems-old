@@ -1,77 +1,42 @@
 # Madhorse Unreal Gameplay Showcase
 
-A small C++ gameplay plugin from my portfolio, built for Unreal Engine 5.7. It has melee combos, stamina, blocking and dodging, an enemy AI controller and a combat HUD base. The repo contains the plugin and a project to build it. There isn't a demo level or an animation pack.
+I built this C++ gameplay plugin for my Unreal portfolio. Press attack again halfway through a swing and the component saves that press. When the swing ends, it checks stamina and tells the character Blueprint whether to start the next one. The repo has a small UE 5.7 project to build the plugin. To see the combo on screen, you'll need your own character, animations and level.
 
-## Follow a second attack through the code
+## Where the second press goes
 
-Start with [the queued-combo test](Plugins/MadhorseGameplay/Source/MadhorseGameplay/Private/Tests/MHComboSequenceTests.cpp). It starts an attack at 10.0 seconds, presses attack again at 10.1 and finishes the first one at 10.4. That second press has been saved, so the combo moves to index 1. A second buffered press wouldn't add a third attack.
+The [queued-combo test](Plugins/MadhorseGameplay/Source/MadhorseGameplay/Private/Tests/MHComboSequenceTests.cpp) fits the idea into a few lines. The first attack starts at 10.0 seconds, another press comes in at 10.1, and the first attack ends at 10.4. That's when the combo index moves from 0 to 1. There's room for one press in the buffer, so tapping a third time during that first swing won't queue another attack.
 
-[MHComboSequence.cpp](Plugins/MadhorseGameplay/Source/MadhorseGameplay/Private/Combat/MHComboSequence.cpp) makes that decision. It takes the current time as an argument, which is why the test can run without a world or a character. [MHCombatComponent.cpp](Plugins/MadhorseGameplay/Source/MadhorseGameplay/Private/Combat/MHCombatComponent.cpp) handles the part that needs a pawn: stamina, damage and the events a Character Blueprint listens for.
+[MHComboSequence.cpp](Plugins/MadhorseGameplay/Source/MadhorseGameplay/Private/Combat/MHComboSequence.cpp) takes the time as an argument; the test can call it without spawning a character. The [combat component](Plugins/MadhorseGameplay/Source/MadhorseGameplay/Private/Combat/MHCombatComponent.cpp) handles stamina and damage and sends the events that Blueprint uses.
 
-In Blueprint, play the montage section on **On Attack Started**. A successful **Request Attack** can mean the input was only queued. The [animation notifies](Plugins/MadhorseGameplay/Source/MadhorseGameplay/Private/Combat/MHCombatAnimNotifies.cpp) mark the frames that can deal damage and tell the component when the attack ends. If the montage gets interrupted, call **Cancel Attack**. The [Blueprint guide](Docs/BLUEPRINT_INTEGRATION.md) shows where each node and notify goes.
+If you're wiring this up, play the montage section on **On Attack Started**. **Request Attack** returning true might just mean the press was buffered. Put the [melee window notify](Plugins/MadhorseGameplay/Source/MadhorseGameplay/Private/Combat/MHCombatAnimNotifies.cpp) on the frames that should hit and the finish notify at the end of the attack. If the montage gets interrupted, call **Cancel Attack** instead. The [Blueprint guide](Docs/BLUEPRINT_INTEGRATION.md) has the node names and also covers block, dodge and the HUD.
 
-The [enemy controller](Plugins/MadhorseGameplay/Source/MadhorseGameplay/Private/AI/MHEnemyAIController.cpp) tracks sight and updates the Blackboard; the Behavior Tree in your project decides what the enemy does with that information. The [HUD widget](Plugins/MadhorseGameplay/Source/MadhorseGameplay/Private/UI/MHCombatStatusWidget.cpp) listens to the owning pawn's combat events. After a respawn, bind it to the new pawn's component.
+A few details that matter in a character project:
 
-## Requirements
+- The melee trace looks for Pawn collision. A dodge spends stamina and briefly ignores damage; your Blueprint supplies the movement and animation. There's no network replication.
+- The [enemy controller](Plugins/MadhorseGameplay/Source/MadhorseGameplay/Private/AI/MHEnemyAIController.cpp) uses sight to update the Blackboard. You supply the Behavior Tree. By default it can target any valid actor except its own pawn, so override `IsHostileTarget` if two enemies are on the same team.
+- The [HUD widget](Plugins/MadhorseGameplay/Source/MadhorseGameplay/Private/UI/MHCombatStatusWidget.cpp) listens to the owning pawn. After a respawn, call `BindToCombatComponent` with the new pawn's component or the bars won't follow it.
 
-- Unreal Engine 5.7
-- Visual Studio 2022 with the Desktop development with C++ and Game development with C++ workloads
-- Windows 10 or Windows 11 SDK
+## Build and run the tests on Windows
 
-## Build
+Install Unreal Engine 5.7 and Visual Studio 2022 with the **Desktop development with C++** and **Game development with C++** workloads, plus a Windows 10 or 11 SDK. Open [MadhorseUnrealShowcase.uproject](MadhorseUnrealShowcase.uproject) and let the editor build the modules. The project only loads the engine plugins it enables explicitly, including Enhanced Input.
 
-Open `MadhorseUnrealShowcase.uproject` and let the editor build the modules when it asks.
-
-Engine plugins are disabled by default in the .uproject (`DisableEnginePluginsByDefault`), so the engine plugins you have installed don't get loaded unless you enable them.
-
-To build from the command line, open PowerShell in the repo root and set the path to your engine install:
+If you're building from PowerShell, start in the repo root and point `$ue` at your engine install. The first command after the paths builds the Editor target; the second builds the game:
 
 ```powershell
-$Env:UE_ROOT = 'C:\Program Files\Epic Games\UE_5.7'
+$ue = 'C:\Program Files\Epic Games\UE_5.7'
+$project = Join-Path $PWD 'MadhorseUnrealShowcase.uproject'
+& "$ue\Engine\Build\BatchFiles\Build.bat" MadhorseShowcaseEditor Win64 Development $project -WaitMutex
+& "$ue\Engine\Build\BatchFiles\Build.bat" MadhorseShowcase Win64 Development $project -WaitMutex
 ```
 
-Editor:
+Once the Editor target is built, run the gameplay tests in the same PowerShell window:
 
 ```powershell
-& "$Env:UE_ROOT\Engine\Build\BatchFiles\Build.bat" MadhorseShowcaseEditor Win64 Development "$PWD\MadhorseUnrealShowcase.uproject" -WaitMutex
+& "$ue\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" $project -unattended -nop4 -NullRHI -NoSound -NoSplash '-ExecCmds=Automation RunTests Madhorse.Gameplay' '-TestExit=Automation Test Queue Empty'
 ```
 
-Game:
+Look for **9 tests performed**: eight cover the combo and one checks that pressing block again doesn't cancel an existing block. The Windows run on 15 September 2026 passed all nine on UE 5.7 and built both targets. More coverage for stamina, damage and `CancelAttack`, along with a small demo map and video, is still on the list.
 
-```powershell
-& "$Env:UE_ROOT\Engine\Build\BatchFiles\Build.bat" MadhorseShowcase Win64 Development "$PWD\MadhorseUnrealShowcase.uproject" -WaitMutex
-```
+Filippo Franchini, junior Unreal Engine developer (C++ and Blueprints) · [Portfolio](https://filippo-franchini-portfolio.pages.dev/) · [Madhorse Studio](https://www.madhorse.studio)
 
-## Tests
-
-Build the Editor target first, then run the `Madhorse.Gameplay` automation group. There are 8 tests for the combo logic (buffered and duplicate input, combo window, cooldown, max combo length and a few invalid cases) and 1 for the combat component, which checks that calling `StartBlocking` while already blocking returns false and keeps the block on. None of them need animations or a map.
-
-```powershell
-& "$Env:UE_ROOT\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$PWD\MadhorseUnrealShowcase.uproject" -unattended -nop4 -NullRHI -NoSound -NoSplash '-ExecCmds=Automation RunTests Madhorse.Gameplay' '-TestExit=Automation Test Queue Empty'
-```
-
-The recorded Windows run on 15 September 2026 used UE 5.7: both Development targets built and all nine tests passed.
-
-## Limitations
-
-- No network replication.
-- No character models, animations, sounds or Behavior Tree assets in the repo.
-- The melee trace only looks for Pawn collision.
-- By default `IsHostileTarget` accepts any valid actor except the enemy's own pawn, so enemies can also target each other until you override it.
-- `TryDodge` only takes care of the stamina cost and the damage immunity. The dodge movement and animation have to be done in the character Blueprint.
-
-## TODO
-
-- More tests for the combat component (stamina, damage, `CancelAttack`)
-- A small demo map and a short video of it
-
-## Author
-
-Filippo Franchini, junior Unreal Engine developer (C++ and Blueprints)
-
-- Portfolio: https://filippo-franchini-portfolio.pages.dev/
-- Madhorse Studio: https://www.madhorse.studio
-
-## License
-
-All rights reserved. You can look at the code, but you can't use it in your own projects without my written permission. See [LICENSE](LICENSE).
+All rights reserved. You're welcome to read the code; using it in another project requires my written permission. See [LICENSE](LICENSE).
