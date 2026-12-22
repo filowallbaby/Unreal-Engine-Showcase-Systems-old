@@ -1,33 +1,16 @@
 # Madhorse Unreal Gameplay Showcase
 
-C++ gameplay code for Unreal Engine 5.7 that I made for my portfolio. The `MadhorseGameplay` plugin has a melee combat component with combos, block and dodge, an AI controller for enemies and a base class for the combat HUD. The logic is in C++ and it sends events to Blueprint, where the animations, effects and UI are hooked up.
+A small C++ gameplay plugin from my portfolio, built for Unreal Engine 5.7. It has melee combos, stamina, blocking and dodging, an enemy AI controller and a combat HUD base. The repo contains the plugin and a project to build it. There isn't a demo level or an animation pack.
 
-There is no map and no art in the repo, only the code and a small project to build it.
+## Follow a second attack through the code
 
-## Files
+Start with [the queued-combo test](Plugins/MadhorseGameplay/Source/MadhorseGameplay/Private/Tests/MHComboSequenceTests.cpp). It starts an attack at 10.0 seconds, presses attack again at 10.1 and finishes the first one at 10.4. That second press has been saved, so the combo moves to index 1. A second buffered press wouldn't add a third attack.
 
-The code is in `Plugins/MadhorseGameplay/Source/MadhorseGameplay/` (headers in `Public`, cpp files in `Private`).
+[MHComboSequence.cpp](Plugins/MadhorseGameplay/Source/MadhorseGameplay/Private/Combat/MHComboSequence.cpp) makes that decision. It takes the current time as an argument, which is why the test can run without a world or a character. [MHCombatComponent.cpp](Plugins/MadhorseGameplay/Source/MadhorseGameplay/Private/Combat/MHCombatComponent.cpp) handles the part that needs a pawn: stamina, damage and the events a Character Blueprint listens for.
 
-| File | What's in it |
-| --- | --- |
-| [MHComboSequence.cpp](Plugins/MadhorseGameplay/Source/MadhorseGameplay/Private/Combat/MHComboSequence.cpp) | combo logic: one buffered input, combo window and cooldown |
-| [MHCombatComponent.cpp](Plugins/MadhorseGameplay/Source/MadhorseGameplay/Private/Combat/MHCombatComponent.cpp) | health, stamina, block, dodge, melee trace and damage |
-| [MHCombatAnimNotifies.cpp](Plugins/MadhorseGameplay/Source/MadhorseGameplay/Private/Combat/MHCombatAnimNotifies.cpp) | the notifies that go in the attack montages |
-| [MHEnemyAIController.cpp](Plugins/MadhorseGameplay/Source/MadhorseGameplay/Private/AI/MHEnemyAIController.cpp) | enemy sight and Blackboard keys |
-| [MHCombatStatusWidget.cpp](Plugins/MadhorseGameplay/Source/MadhorseGameplay/Private/UI/MHCombatStatusWidget.cpp) | HUD widget base class |
-| [Tests](Plugins/MadhorseGameplay/Source/MadhorseGameplay/Private/Tests) | automation tests |
+In Blueprint, play the montage section on **On Attack Started**. A successful **Request Attack** can mean the input was only queued. The [animation notifies](Plugins/MadhorseGameplay/Source/MadhorseGameplay/Private/Combat/MHCombatAnimNotifies.cpp) mark the frames that can deal damage and tell the component when the attack ends. If the montage gets interrupted, call **Cancel Attack**. The [Blueprint guide](Docs/BLUEPRINT_INTEGRATION.md) shows where each node and notify goes.
 
-## How it works
-
-`FMHComboSequence` is a plain C++ class, so it doesn't need a world or a UObject. You pass it the current time and whether the attack is allowed, which means the tests can call it directly.
-
-`UMHCombatComponent` keeps health and stamina and deals damage with `UGameplayStatics::ApplyDamage`. The melee trace only runs while an anim notify has the hit window open, and the same target can only be hit once per attack. Every attack that starts has to be finished or cancelled from the animation side (see the setup doc).
-
-`AMHEnemyAIController` runs the Behavior Tree you give it and writes the target and its last known location to the Blackboard. For teams or factions you can override `IsHostileTarget` on the controller and `CanDamageActor` on the combat component in Blueprint.
-
-`UMHCombatStatusWidget` binds to the combat component of the owning pawn when it's constructed and unbinds when it's destructed. If the pawn changes, call `BindToCombatComponent` again.
-
-Blueprint setup is in [Docs/BLUEPRINT_INTEGRATION.md](Docs/BLUEPRINT_INTEGRATION.md).
+The [enemy controller](Plugins/MadhorseGameplay/Source/MadhorseGameplay/Private/AI/MHEnemyAIController.cpp) tracks sight and updates the Blackboard; the Behavior Tree in your project decides what the enemy does with that information. The [HUD widget](Plugins/MadhorseGameplay/Source/MadhorseGameplay/Private/UI/MHCombatStatusWidget.cpp) listens to the owning pawn's combat events. After a respawn, bind it to the new pawn's component.
 
 ## Requirements
 
@@ -67,7 +50,7 @@ Build the Editor target first, then run the `Madhorse.Gameplay` automation group
 & "$Env:UE_ROOT\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$PWD\MadhorseUnrealShowcase.uproject" -unattended -nop4 -NullRHI -NoSound -NoSplash '-ExecCmds=Automation RunTests Madhorse.Gameplay' '-TestExit=Automation Test Queue Empty'
 ```
 
-Last run on Windows with UE 5.7 (15/09/2026): the Editor and Game Development builds compile and all 9 tests pass.
+The recorded Windows run on 15 September 2026 used UE 5.7: both Development targets built and all nine tests passed.
 
 ## Limitations
 
